@@ -198,8 +198,12 @@ def preflight(roots, scorer):
         processed.add((result_path, task))
 
     merged_count = 0
-    # Also inspect sibling results: do not leave a result with missing samples stale.
-    for directory in sorted({p.parent for p in samples}):
+    # A model directory can be missing every sample log. Include it in
+    # coverage checks even when the other models have complete logs.
+    directories = {p.parent for p in samples}
+    directories.update(p.parent for root in roots for p in root.rglob("results_*.json")
+                       if RESULT_RE.fullmatch(p.name) or MERGED_RE.fullmatch(p.name))
+    for directory in sorted(directories):
         source_paths = sorted(p for p in directory.glob("results_*.json") if RESULT_RE.fullmatch(p.name))
         for path in source_paths:
             source = result(path)
