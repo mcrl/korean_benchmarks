@@ -78,6 +78,25 @@ class RescoreTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Incomplete sample"):
             self.preflight()
 
+    def test_missing_all_logs_for_second_model_fails_preflight(self):
+        other = self.root / "chat" / "other"
+        other.mkdir()
+        orphan = other / self.result.name
+        orphan.write_text(json.dumps(self.data))
+        before = self.result.read_bytes()
+        with self.assertRaisesRegex(ValueError, "no matching sample log"):
+            self.preflight()
+        self.assertEqual(self.result.read_bytes(), before)
+
+    def test_unrelated_model_without_eqbench_is_unchanged(self):
+        other = self.root / "chat" / "other"
+        other.mkdir()
+        unrelated = other / self.result.name
+        unrelated.write_text(json.dumps({"results": {"other-task": {"acc,none": 0.5}}}))
+        _, changes, _, summary = self.preflight()
+        self.assertNotIn(unrelated, changes)
+        self.assertEqual(summary["paired_results"], 1)
+
     def test_existing_mean_mismatch_fails(self):
         self.data["results"][TASK]["eqbench,none"] = 7
         self.result.write_text(json.dumps(self.data))
