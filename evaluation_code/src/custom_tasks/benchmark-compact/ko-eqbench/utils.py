@@ -1,11 +1,23 @@
 import ast
 import re
 import math
+from functools import lru_cache
+
+
+@lru_cache(maxsize=256)
+def _parse_reference(reference_text):
+    return ast.literal_eval(reference_text)
+
 
 def calculate_score_fullscale(docs, results):
 
     # Reference answer
-    reference = ast.literal_eval(docs["reference_answer_fullscale"])
+    reference_text = docs["reference_answer_fullscale"]
+    reference = (
+        _parse_reference(reference_text)
+        if type(reference_text) is str
+        else ast.literal_eval(reference_text)
+    )
     reference_emotions = {reference[f"emotion{i}"] for i in range(1, 5)}
 
     raw_output = results[0]
