@@ -9,6 +9,7 @@
 
 기대하는 출력 디렉토리 구조 (각 run_eval.sh의 OUTPUT_PATH 아래, lm-eval 기본 레이아웃):
     <OUTPUT_ROOT>/<eval_type_dir>/<prompt_format>/<model>/.../results_*.json
+수집할 루트는 --results-root로 지정할 수 있다(기본값 OUTPUT_ROOT).
 SCANS 의 (상대경로, prompt_format)를 자신의 레이아웃에 맞게 수정해서 사용한다.
 
 우선순위: SCANS 뒤쪽이 중복 키를 덮어씀(같은 모델/version/eval_type/task/format/metric).
@@ -82,11 +83,15 @@ def source_of(model: str) -> str:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="results_all.csv")
+    ap.add_argument("--results-root", type=Path, default=OUTPUT_ROOT,
+                    help="Directory containing saved evaluation results")
     args = ap.parse_args()
+    if not args.results_root.is_dir():
+        ap.error(f"results root is not a directory: {args.results_root}")
 
     data = {}  # key=(model,version,eval_type,task,prompt_format,metric) -> value
     for rel, fmt in SCANS:
-        base = OUTPUT_ROOT / rel
+        base = args.results_root / rel
         if not base.exists():
             continue
         for jpath in sorted(base.glob("**/results_*.json")):
